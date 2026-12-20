@@ -62,12 +62,21 @@ count_commits() {
 health_check() {
     local commits_24h=$(count_commits 1)
     local hours=24
+    # bc prints ".33" for 8/24; a leading zero keeps it parseable as a number.
     local cph=$(echo "scale=2; $commits_24h / $hours" | bc 2>/dev/null || echo "0")
+    [[ "$cph" == .* ]] && cph="0$cph"
     
     # Get learning commits
-    local learning=$(git log --since="1 day ago" --oneline 2>/dev/null | grep -ci "learning\|meta\|insight" || echo "0")
+    # grep -c already prints 0 and exits 1 when there are no matches; the
+    # "|| echo 0" appended a SECOND 0, giving learning="0\n0" and a broken
+    # percentage line ("0 (0\n0%)"). Take the first line instead.
+    local learning=$(git log --since="1 day ago" --oneline 2>/dev/null | grep -ci "learning\|meta\|insight" | head -1)
+    learning=${learning:-0}
     local learning_pct=0
-    [[ $commits_24h -gt 0 ]] && learning_pct=$(echo "scale=0; $learning * 100 / $commits_24h" | bc 2>/dev/null || echo "0")
+    if [[ $commits_24h -gt 0 ]]; then
+        learning_pct=$(echo "scale=0; $learning * 100 / $commits_24h" | bc 2>/dev/null)
+        learning_pct=${learning_pct:-0}
+    fi
     
     # Find largest gap (simplified - check hourly buckets)
     local max_gap=0
@@ -137,7 +146,9 @@ full_report() {
     local total=$(count_commits $days)
     local hours=$((days * 24))
     local cph=$(echo "scale=2; $total / $hours" | bc 2>/dev/null || echo "0")
+    [[ "$cph" == .* ]] && cph="0$cph"
     local daily_avg=$(echo "scale=1; $total / $days" | bc 2>/dev/null || echo "0")
+    [[ "$daily_avg" == .* ]] && daily_avg="0$daily_avg"
     
     echo ""
     echo -e "${BOLD}📊 Full Git Analysis (last ${days} days)${NC}"

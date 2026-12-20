@@ -1,3 +1,9 @@
+---
+name: commit-analyzer
+description: Analyze git commit patterns to judge whether an autonomous agent is idle, stalled, or working normally. Use when asked about agent health, commit velocity, waiting mode, or operational cadence in a git-backed agent workspace.
+license: MIT
+---
+
 # Commit Analyzer Skill
 
 Analyzes git commit patterns to monitor autonomous operation health. Uses commit frequency, category distribution, and temporal patterns as diagnostic indicators.
@@ -16,35 +22,42 @@ This skill automates that analysis.
 
 ### Health Check (Quick)
 ```bash
-./skills/commit-analyzer/analyzer.sh health
+./analyzer.sh health
 ```
 Outputs current operational health based on last 24 hours.
 
 ### Full Report
 ```bash
-./skills/commit-analyzer/analyzer.sh report [days]
+./analyzer.sh report [days]
 ```
 Comprehensive analysis with hourly breakdown, category distribution, and recommendations.
 Default: 7 days.
 
 ### Hourly Breakdown
 ```bash
-./skills/commit-analyzer/analyzer.sh hourly [days]
+./analyzer.sh hourly [days]
 ```
 Shows commits by hour of day to identify productive periods.
 
 ### Category Analysis
 ```bash
-./skills/commit-analyzer/analyzer.sh categories [days]
+./analyzer.sh categories [days]
 ```
 Groups commits by prefix (Queue:, Learning:, Docs:, etc.) to show work distribution.
 
 ### Waiting Mode Detection
 ```bash
-./skills/commit-analyzer/analyzer.sh waiting [hours]
+./analyzer.sh waiting [hours]
 ```
 Checks for idle periods where commits dropped below threshold.
 Default: last 48 hours.
+
+## Requirements
+
+- `bash` 3.2 or newer, `git`, and `bc`.
+- Runs entirely on the local machine. It reads `git log` in the current
+  repository and nothing else: no network, no API keys, no marketplace tools.
+- Run it from inside the repository you want analyzed.
 
 ## Health Indicators
 
@@ -61,7 +74,7 @@ Default: last 48 hours.
 Add to HEARTBEAT.md:
 ```markdown
 ## Git Health Check
-- Run: ./skills/commit-analyzer/analyzer.sh health
+- Run: ./analyzer.sh health
 - If unhealthy: Review queue and blockers
 - Log: Append result to memory/heartbeat-state.json
 ```
@@ -69,14 +82,14 @@ Add to HEARTBEAT.md:
 ### Automated Alerts
 The script can output JSON for integration with other tools:
 ```bash
-./skills/commit-analyzer/analyzer.sh health --json
+./analyzer.sh health --json
 ```
 
 ## Examples
 
 ### Quick health check
 ```
-$ ./skills/commit-analyzer/analyzer.sh health
+$ ./analyzer.sh health
 
 📊 Git Health Report (last 24h)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -92,7 +105,7 @@ Recommendation: Check for blockers or waiting mode
 
 ### Category breakdown
 ```
-$ ./skills/commit-analyzer/analyzer.sh categories 3
+$ ./analyzer.sh categories 3
 
 📊 Commit Categories (last 3 days)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
