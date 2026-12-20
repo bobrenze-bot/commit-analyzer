@@ -12,10 +12,16 @@ BLUE='\033[0;34m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-COMMAND=${1:-help}
-PARAM=${2:-7}
+# Strip --json from the positional args before reading COMMAND/PARAM, otherwise
+# `analyzer.sh hourly --json` sets PARAM="--json" and prints "last --json days",
+# and `analyzer.sh report 3 --json` leaves COMMAND="report 3" -> "Unknown command".
 JSON_MODE=""
-[[ "${*}" == *"--json"* ]] && JSON_MODE="true"
+ARGS=()
+for _a in "$@"; do
+    if [[ "$_a" == "--json" ]]; then JSON_MODE="true"; else ARGS+=("$_a"); fi
+done
+COMMAND=${ARGS[0]:-help}
+PARAM=${ARGS[1]:-7}
 
 # Health thresholds
 HEALTHY_CPH=3      # commits per hour
@@ -232,7 +238,10 @@ show_categories() {
     local other=$total
     
     for cat in "${categories[@]}"; do
-        local count=$(git log --since="$days days ago" --oneline 2>/dev/null | grep -ci "^[a-f0-9]* ${cat}:" || echo "0")
+        # grep -c already prints 0 and exits 1 when nothing matches, so `|| echo 0`
+        # appended a SECOND zero -> count="0\n0" -> 00, and `[[ 00 -gt 0 ]]` is a
+        # syntax error under `set -e`, which killed `report`/`categories` with exit 1.
+        local count=$(git log --since="$days days ago" --oneline 2>/dev/null | grep -ci "^[a-f0-9]* ${cat}:")
         count=$(echo "$count" | tr -d '\n')
         if [[ $count -gt 0 ]]; then
             local pct=0
@@ -248,7 +257,14 @@ show_categories() {
         printf "${prefix}%-12s %3d (%2d%%)\n" "Other:" "$other" "$pct"
     fi
     
-    [[ -z "$prefix" ]] && echo "" && echo "Total: $total commits"
+    # `[[ -z "$prefix" ]] && echo ... && echo ...` is the LAST command of the
+    # function, so when a prefix IS passed (or the test fails) the function returns
+    # 1 and `set -e` kills the whole script. Use an if, and return 0 explicitly.
+    if [[ -z "$prefix" ]]; then
+        echo ""
+        echo "Total: $total commits"
+    fi
+    return 0
 }
 
 detect_waiting() {
